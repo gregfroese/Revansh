@@ -1,4 +1,13 @@
-import { type GameText, MAX_SEATS, type Outcome, type Result, SEAT_LOOKS, seatLook, shapePath } from "@gamerr/kit";
+import {
+  CODE_LENGTH,
+  type GameText,
+  MAX_SEATS,
+  type Outcome,
+  type Result,
+  SEAT_LOOKS,
+  seatLook,
+  shapePath,
+} from "@gamerr/kit";
 import type { Audio } from "@gamerr/kit/audio";
 import { type AppInfo, appOffer, findApp, isApp } from "../shared/app.ts";
 import { badge, h } from "../shared/dom.ts";
@@ -10,14 +19,14 @@ import { pages } from "../shared/text/index.ts";
 import wordmark from "../shared/wordmark.svg";
 import { GAMES } from "./games.ts";
 import { askServer, homeInReach, maySwitch, type Server, STAY } from "./home.ts";
-import { isSlow, type Phase, type Session } from "./session.ts";
+import { isSlow, type Phase, type Picture, type Trouble } from "./picture.ts";
 
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Everything the TV shows around a game: lobby, how to play, countdown and results. */
 export class ScreenLayer {
   readonly root = h("div", { class: "screens" });
-  private readonly session: Session;
+  private readonly session: Picture;
   private readonly audio: Audio;
   private readonly page = h("div", { class: "page" });
   private readonly corner = h("div", { class: "corner" });
@@ -38,7 +47,7 @@ export class ScreenLayer {
   /** The game whose rating is on the screen. */
   private rated = "";
 
-  constructor(session: Session, audio: Audio) {
+  constructor(session: Picture, audio: Audio) {
     this.session = session;
     this.audio = audio;
     this.root.append(backdrop(), this.page, this.spot, this.place, this.corner, this.toast);
@@ -66,6 +75,8 @@ export class ScreenLayer {
   }
 
   gameStopped(): void {
+    // A TV that follows another one says it on its own page.
+    if (this.session.follows) return;
     this.toast.textContent = this.text.gameStopped;
     this.toast.hidden = false;
     this.toastFor = 6;
@@ -77,7 +88,8 @@ export class ScreenLayer {
     this.root.dataset.phase = session.phase;
     this.root.style.setProperty("--game", session.game.color);
     this.greet();
-    if (session.phase === "countdown" || session.phase === "playing")
+    if (session.trouble) this.showTrouble(session.trouble);
+    else if (session.phase === "countdown" || session.phase === "playing")
       this.page.replaceChildren(...(session.menuOpen ? [this.paused()] : []));
     else if (session.phase === "how") this.page.replaceChildren(this.how());
     else if (session.phase === "results") {
@@ -91,7 +103,7 @@ export class ScreenLayer {
     }
     // Entrance animations belong to a change of screen, not to every small update.
     this.page.classList.toggle("enter", this.shown !== session.phase);
-    this.shown = session.phase;
+    this.shown = session.trouble ? "" : session.phase;
     this.corner.replaceChildren(
       ...(session.phase === "lobby" || session.phase === "connecting"
         ? []
@@ -107,7 +119,7 @@ export class ScreenLayer {
 
   tick(dt: number): void {
     const { session } = this;
-    if (session.phase === "countdown") {
+    if (session.phase === "countdown" && !session.trouble) {
       const count = Math.ceil(session.timer);
       if (count !== this.lastCount && count > 0) {
         this.page.replaceChildren(h("div", { class: "count" }, String(count)));
@@ -142,6 +154,8 @@ export class ScreenLayer {
   private async findServer(): Promise<void> {
     this.server = await askServer();
     this.update();
+    // Its room is on this server.
+    if (this.session.follows) return;
     if (!this.server?.public || !maySwitch(location.search)) return;
     const home = await homeInReach(this.server.homes);
     if (!home) return;
@@ -164,14 +178,29 @@ export class ScreenLayer {
     return h("p", { class: "offer" }, h("a", { href, target: "_blank", rel: "noopener" }, this.text.app.link), page);
   }
 
-  /** Says in the lobby which server this is. */
+  /** Says in the lobby which server this is, and which other TVs show the same. */
   private showPlace(): void {
-    const { server, text } = this;
-    this.place.hidden = !server || this.session.phase !== "lobby";
+    const { server, text, session } = this;
+    const { others } = text;
+    this.place.hidden = !server || session.phase !== "lobby" || session.trouble !== null;
     if (!server) return;
-    const line = server.public ? text.publicServer : text.homeServer;
-    if (this.place.dataset.line === line) return;
-    this.place.dataset.line = line;
+    const line = session.follows ? others.follows : server.public ? text.publicServer : text.homeServer;
+    // Whoever has players here has begun an evening of their own.
+    const alone = session.otherTvs === 0 && !session.people.some(Boolean);
+    const key = `${line} ${alone} ${session.otherTvs}`;
+    if (this.place.dataset.line === key) return;
+    this.place.dataset.line = key;
+    if (session.follows) {
+      this.place.replaceChildren(h("b", {}, line), h("a", { href: "/" }, others.own));
+      return;
+    }
+    this.fillPlace(server, line);
+    if (session.otherTvs > 0) this.place.append(h("span", {}, others.count(session.otherTvs)));
+    else if (alone) this.place.append(h("a", { href: "/?watch" }, others.link));
+  }
+
+  private fillPlace(server: Server, line: string): void {
+    const { text } = this;
     const name = h("b", { class: server.public ? "" : "home" }, line);
     // The Android TV app opens no other page.
     const links = !isApp(navigator.userAgent);
@@ -290,8 +319,7 @@ export class ScreenLayer {
 
   /** How good the picked game is. The bar grows when another game is picked. */
   private rating(): HTMLElement | null {
-    const { game, ratings } = this.session;
-    const rating = ratings.of(game.id);
+    const { game, rating } = this.session;
     if (!rating) return null;
     const fresh = this.rated !== game.id;
     this.rated = game.id;
@@ -381,6 +409,40 @@ export class ScreenLayer {
         h("p", {}, ...seats.map((seat) => badge(seat) as unknown as Node), game.texts.in(lang).title),
       ),
     );
+  }
+
+  /** Only on a TV that follows another one. */
+  private showTrouble(trouble: Trouble): void {
+    // Somebody may be typing.
+    if (this.page.querySelector<HTMLElement>(".trouble")?.dataset.trouble === trouble) return;
+    const { others } = this.text;
+    const asks = trouble === "code" || trouble === "no-room";
+    this.page.replaceChildren(
+      h(
+        "div",
+        { class: "paused trouble", "data-trouble": trouble },
+        h("h1", {}, others.title),
+        h("p", {}, others.trouble[trouble]),
+        asks &&
+          h(
+            "form",
+            { action: "/" },
+            h("input", {
+              name: "watch",
+              maxlength: CODE_LENGTH,
+              autocomplete: "off",
+              autocapitalize: "characters",
+              spellcheck: "false",
+              "aria-label": this.text.roomCode,
+              placeholder: this.text.codeHint,
+            }),
+            h("button", {}, this.text.join),
+          ),
+        h("a", { href: "/" }, others.own),
+      ),
+    );
+    // The first time, this is not in the document yet.
+    requestAnimationFrame(() => this.page.querySelector("input")?.focus());
   }
 
   private paused(): HTMLElement {
