@@ -1,4 +1,4 @@
-import { type FromServer, MAX_PHONES } from "@gamerr/kit";
+import { type FromServer, MAX_PHONES, type ToServer } from "@gamerr/kit";
 import { beforeEach, describe, expect, it } from "vitest";
 import { type Peer, Rooms } from "./rooms.ts";
 
@@ -276,6 +276,21 @@ describe("passing messages", () => {
     expect(ivo.closed).toBe(false);
     rooms.receive(ana, { t: "up", d: "hello" });
     expect(tv.last("from")).toEqual({ t: "from", seat: 0, d: "hello" });
+  });
+
+  it("ignores a seat that is none", () => {
+    const ana = join("Ana");
+    for (const seat of ["every", "length", "0", -1, 0.5, MAX_PHONES, null, undefined]) {
+      rooms.receive(tv, { t: "kick", seat } as unknown as ToServer);
+      rooms.receive(tv, { t: "to", seat, d: "x" } as unknown as ToServer);
+    }
+    expect(ana.last("down")).toBeUndefined();
+    expect(ana.closed).toBe(false);
+    rooms.leave(tv);
+    rooms.leave(ana);
+    now += 11 * 60_000;
+    rooms.sweep();
+    expect(rooms.size).toBe(0);
   });
 
   it("drops a flood and recovers after a second", () => {

@@ -1,6 +1,6 @@
 import type { NetworkInterfaceInfo } from "node:os";
 import { describe, expect, it, test } from "vitest";
-import { homeHost, isAtHome, pickAddress, visitorAddress } from "./address.ts";
+import { homeHost, isAtHome, isOwnPage, pickAddress, visitorAddress } from "./address.ts";
 
 const on = (...addresses: string[]) =>
   ({
@@ -12,6 +12,16 @@ test("prefers the home network over other addresses", () => {
   expect(pickAddress(on("172.17.0.1", "10.0.0.5"))).toBe("10.0.0.5");
   expect(pickAddress(on("172.16.4.9"))).toBe("172.16.4.9");
   expect(pickAddress(on("127.0.0.1"))).toBeNull();
+});
+
+test("knows its own pages from those of others", () => {
+  expect(isOwnPage("http://192.168.1.20:5173", "192.168.1.20:5173")).toBe(true);
+  expect(isOwnPage("https://play.example.com", "play.example.com")).toBe(true);
+  expect(isOwnPage("https://play.example.com", "Play.Example.com:443")).toBe(true);
+  expect(isOwnPage(undefined, "192.168.1.20:5173")).toBe(true);
+  const others = ["https://evil.example", "http://192.168.1.20", "http://192.168.1.20:8080", "null", "", "file://"];
+  for (const origin of others) expect(isOwnPage(origin, "192.168.1.20:5173"), origin).toBe(false);
+  expect(isOwnPage("https://play.example.com", undefined)).toBe(false);
 });
 
 test("tells an address at home from everything else", () => {

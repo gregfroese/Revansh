@@ -5,7 +5,7 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
 import { WebSocketServer } from "ws";
 import { MAX_MESSAGE_BYTES, type ToServer } from "../../../packages/kit/src/index.ts";
-import { homeAddress, homeHost, isAtHome, visitorAddress } from "./address.ts";
+import { homeAddress, homeHost, isAtHome, isOwnPage, visitorAddress } from "./address.ts";
 import { appIn } from "./app-file.ts";
 import { answerChecks, Homes, newProof, readHome, TELL_EVERY, tellPublicServer } from "./homes.ts";
 import { readRange } from "./range.ts";
@@ -92,6 +92,10 @@ server.on("upgrade", (req, socket, head) => {
     if (!dev) socket.destroy();
     return;
   }
+  if (!isOwnPage(req.headers.origin, req.headers.host)) {
+    socket.destroy();
+    return;
+  }
   const address = visitorOf(req);
   if (sockets.clients.size >= MAX_CONNECTIONS || (connections.get(address) ?? 0) >= CONNECTIONS_PER_ADDRESS) {
     socket.destroy();
@@ -125,7 +129,12 @@ server.on("upgrade", (req, socket, head) => {
       const text = String(data);
       if (!rooms.allows(peer, text.length)) return;
       const message = parse(text);
-      if (message) rooms.receive(peer, message);
+      try {
+        if (message) rooms.receive(peer, message);
+      } catch {
+        // Such as a message that is nested too deeply to pass on. It may cost its sender the connection, not everybody.
+        ws.terminate();
+      }
     });
     ws.on("error", () => ws.terminate());
     ws.on("close", () => {

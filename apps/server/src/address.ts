@@ -36,6 +36,17 @@ export function isAtHome(visitor: string): boolean {
 }
 
 /**
+ * Whether a connection comes from a page of this server. Browsers let any page connect to any WebSocket, and say
+ * where the page is from. Programs that are no browser send no origin, and could write any.
+ */
+export function isOwnPage(origin: string | undefined, host: string | undefined): boolean {
+  if (origin === undefined) return true;
+  const page = URL.parse(origin);
+  // Read the host the same way, so that it loses a port that goes without saying.
+  return page !== null && page.host !== "" && page.host === URL.parse(`${page.protocol}//${host}`)?.host;
+}
+
+/**
  * Where a visitor comes from, for limits. The proxy adds the last entry of X-Forwarded-For, and visitors can write
  * the others themselves. A home with IPv6 has endless addresses, which share their first half.
  */
