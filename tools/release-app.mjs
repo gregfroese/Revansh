@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Builds and signs the Android TV app, puts it where this server offers it, and copies it to another server.
-// Usage: pnpm release-app. apps/tv-android/README.md says what it needs in local/tv-app.
+// Usage: pnpm release-app [--github]. With --github it only builds the file for a release on GitHub.
+// apps/tv-android/README.md says what it needs in local/tv-app.
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -11,6 +12,7 @@ const offered = join(root, "local/app");
 const project = join(root, "apps/tv-android");
 const built = join(project, "build/outputs/apk/release");
 // The app comes first, because a server goes by the second file.
+const forGitHub = process.argv.includes("--github");
 const files = ["gamerr-tv-release.apk", "output-metadata.json"];
 
 function run(command, args, options) {
@@ -37,15 +39,22 @@ if (!settings.password) stop("No password in local/tv-app/release.properties.");
 const code = Number(/versionCode = (\d+)/.exec(readFileSync(join(project, "build.gradle.kts"), "utf8"))?.[1]);
 const last = join(offered, "output-metadata.json");
 const before = existsSync(last) ? JSON.parse(readFileSync(last, "utf8")).elements[0].versionCode : 0;
-if (code < before) stop(`versionCode ${code} is older than the released ${before}.`);
-if (code === before)
+if (!forGitHub && code < before) stop(`versionCode ${code} is older than the released ${before}.`);
+if (!forGitHub && code === before)
   console.log(`versionCode ${code} was released before. TVs that have it are not told about this one.`);
 
 // By environment, so that the password is in no list of running programs.
-run("./gradlew", ["build", `-Pgamerr.publicServer=${settings.publicServer ?? ""}`], {
+run("./gradlew", ["build", `-Pgamerr.publicServer=${settings.publicServer ?? ""}`, `-Pgamerr.music=${!forGitHub}`], {
   cwd: project,
   env: { ...process.env, GAMERR_KEYSTORE: keystore, GAMERR_KEYSTORE_PASSWORD: settings.password },
 });
+
+if (forGitHub) {
+  const file = join(own, "revansh-tv.apk");
+  copyFileSync(join(built, files[0]), file);
+  console.log(`${file} is ready for GitHub.`);
+  process.exit();
+}
 
 mkdirSync(offered, { recursive: true });
 for (const file of files) copyFileSync(join(built, file), join(offered, file));

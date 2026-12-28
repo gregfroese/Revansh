@@ -151,7 +151,6 @@ export const en = {
     again: "To update, do the same again.",
     others: "Other TVs, such as Samsung and LG, need no app. Open this address in the browser of the TV:",
     phones: "Phones need no app either. They scan the code on the TV.",
-    none: "There is no app here yet. Open this address in the browser of the TV:",
   },
 
   // The page about a server at home. `link` is on the TV.
@@ -167,11 +166,10 @@ export const en = {
     ],
     setUp: "Set it up",
     docker: "Install Docker, a free program that runs Revansh:",
-    start: "Download Revansh and start it.",
+    start: "Start Revansh with one command.",
     open: "Open the address of that computer in the browser of the TV, such as:",
     app: "The Revansh app for Android TV finds the server by itself.",
-    github: "Download and steps on GitHub",
-    soon: "The download is not public yet. The link will be here.",
+    github: "The steps on GitHub",
   },
 
   // A TV that shows the room of another one, such as in the home of friends

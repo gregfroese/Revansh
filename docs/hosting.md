@@ -9,20 +9,31 @@ The [README](../README.md#play) has the steps with Docker. After that it works w
 A container cannot see the address of its computer. The QR code is right as long as the TV opens that address. When the TV page runs on the computer itself, over HDMI, open the address there too, or tell the server once:
 
 ```sh
-docker run -d --name revansh --restart unless-stopped -p 5173:5173 -e ADDRESS=192.168.1.20 revansh
+docker run -d --name revansh --restart unless-stopped -p 5173:5173 -e ADDRESS=192.168.1.20 ghcr.io/crnc3vic/revansh
 ```
 
 Then `docker logs revansh` prints the full address, and `localhost` works on that computer. Settings can also stay in a file: copy `.env.example` to `.env` and use `--env-file .env`.
 
 On Linux, `--network host` instead of `-p 5173:5173` lets the container see the network of its computer. Then it finds its address by itself, and IPv6 works too.
 
-To update, download the new version, build it, and replace the container:
+To update, get the new version and replace the container:
+
+```sh
+docker pull ghcr.io/crnc3vic/revansh
+docker rm -f revansh
+docker run -d --name revansh --restart unless-stopped -p 5173:5173 ghcr.io/crnc3vic/revansh
+```
+
+### Build it yourself
+
+Download the repository (the green Code button, then Download ZIP, or `git clone`), open a terminal in its folder and run:
 
 ```sh
 docker build -t revansh .
-docker rm -f revansh
 docker run -d --name revansh --restart unless-stopped -p 5173:5173 revansh
 ```
+
+In the other commands on this page, `revansh` then stands in place of `ghcr.io/crnc3vic/revansh`.
 
 Without Docker you need [Node.js](https://nodejs.org) 22.18 or newer and pnpm: `pnpm install && pnpm build && pnpm start`. It prints its address.
 
@@ -63,7 +74,9 @@ Call each other as well, because many games are about talking.
 
 ## Offer the Android TV app
 
-The server hands out the app when the folder `local/app` holds one. Then the lobby shows the address `/app`, a page that explains how to get the app onto a TV. `/app.apk` is the file itself. An app that is older than the one in the folder tells its players about the new one. Without the folder, nothing of this shows up.
+The lobby shows the address `/app`, a page that explains how to get the app onto a TV. `/app.apk` is the file itself. It leads to the newest release on GitHub, so there is nothing to set up. The server itself sends and fetches nothing for this.
+
+A server can hand out an app of its own instead, from the folder `local/app`. Then an app that is older than the one in the folder tells its players about the new one.
 
 The folder holds two files that the Android build writes: the signed app and `output-metadata.json` with its version. The server reads them at every request, so a new version needs no restart.
 
@@ -75,7 +88,7 @@ Which app to offer:
 With Docker, add the folder when you start the container:
 
 ```sh
-docker run -d --name revansh --restart unless-stopped -p 5173:5173 -v "$PWD/local/app:/app/local/app:ro" revansh
+docker run -d --name revansh --restart unless-stopped -p 5173:5173 -v "$PWD/local/app:/app/local/app:ro" ghcr.io/crnc3vic/revansh
 ```
 
 `pnpm release-app` builds a new version, puts it into this folder, and can copy it to the server: see [apps/tv-android](../apps/tv-android/README.md#release-it).
@@ -93,7 +106,7 @@ A browser cannot search a home network, so this takes two steps:
 
 **What the public server keeps:** these three things, in memory, for two and a half minutes. It never writes them down. Others behind the same internet address could look up the first two. They lead nowhere outside that home.
 
-**Switch it off:** start with `-e PUBLIC_SERVER=`. In the code it is off, because the code names no public server. An image can bring one: `docker build --build-arg PUBLIC_SERVER=https://play.example.com`. The server says at its start whom it tells.
+**Switch it off:** start with `-e PUBLIC_SERVER=`. In the code it is off, because the code names no public server. The image on GitHub names none either. Your own can bring one: `docker build --build-arg PUBLIC_SERVER=https://play.example.com`. The server says at its start whom it tells.
 
 **At home** it needs two things:
 

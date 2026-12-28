@@ -6,9 +6,7 @@ import { h } from "../shared/dom.ts";
 import { qr } from "../shared/qr.ts";
 import wordmark from "../shared/wordmark.svg";
 
-/** The public repository, such as "https://github.com/example/revansh". Null until there is one. */
-const SOURCE: string | null = null;
-
+const GUIDE = "https://github.com/crnc3vic/Revansh#play";
 const DOCKER = "https://docs.docker.com/get-started/get-docker/";
 
 /** How to run Revansh at home. The TV page of the public server links here. */
@@ -39,13 +37,7 @@ document.body.append(
         "ol",
         {},
         h("li", {}, words.docker, " ", h("a", { href: DOCKER }, "docs.docker.com")),
-        h(
-          "li",
-          {},
-          words.start,
-          " ",
-          SOURCE ? h("a", { href: `${SOURCE}#play` }, words.github) : h("strong", {}, words.soon),
-        ),
+        h("li", {}, words.start, " ", h("a", { href: GUIDE }, words.github)),
         h("li", {}, words.open, h("strong", { class: "type" }, "http://192.168.1.20:5173")),
       ),
       h("p", {}, words.app),

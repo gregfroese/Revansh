@@ -4,7 +4,7 @@ export interface AppInfo {
   code: number;
 }
 
-/** Null when this server has none. */
+/** Null when this server has none of its own. Then its `/app.apk` leads to the one on GitHub. */
 export async function findApp(): Promise<AppInfo | null> {
   try {
     const answer = await fetch("/app.json");
@@ -19,8 +19,7 @@ export const isApp = (userAgent: string): boolean => /GamerrTV\/|; wv\)/.test(us
 
 /** What the TV page offers to the program that shows it, which is known by its name for itself. */
 export function appOffer(userAgent: string, app: AppInfo | null): "get" | "update" | null {
-  if (!app) return null;
-  if (isApp(userAgent)) return Number(/GamerrTV\/(\d+)/.exec(userAgent)?.[1] ?? 0) < app.code ? "update" : null;
+  if (isApp(userAgent)) return app && Number(/GamerrTV\/(\d+)/.exec(userAgent)?.[1] ?? 0) < app.code ? "update" : null;
   // Samsung and LG. They play in their browser and cannot install the app.
   return /Tizen|Web0S|webOS/i.test(userAgent) ? null : "get";
 }

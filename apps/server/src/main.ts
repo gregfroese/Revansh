@@ -39,6 +39,8 @@ let reachedAt: string | null = null;
 const connections = new Map<string, number>();
 const server = createServer();
 const dist = join(root, "apps/web/dist");
+/** Where people get the Android TV app when this server has none of its own. */
+const APP_ON_GITHUB = "https://github.com/crnc3vic/Revansh/releases/latest/download/revansh-tv.apk";
 const appFolder = process.env.APP_DIR || join(root, "local/app");
 const pages = dev ? await vitePages() : builtPages(dist);
 const version = dev ? "dev" : versionOf(dist);
@@ -211,8 +213,12 @@ function sendApp(path: string, res: ServerResponse): void {
     res.end(JSON.stringify(app && { version: app.version, code: app.code }));
     return;
   }
+  if (!app) {
+    res.statusCode = 302;
+    res.setHeader("location", APP_ON_GITHUB);
+    return void res.end();
+  }
   try {
-    if (!app) throw new Error("no app");
     const file = readFileSync(app.file);
     res.setHeader("content-type", "application/vnd.android.package-archive");
     res.setHeader("content-disposition", `attachment; filename="revansh-tv-${app.version}.apk"`);

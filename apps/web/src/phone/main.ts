@@ -12,7 +12,6 @@ import {
   type PhoneScreen,
   seatLook,
 } from "@gamerr/kit";
-import { findApp } from "../shared/app.ts";
 import { h } from "../shared/dom.ts";
 import { Socket } from "../shared/socket.ts";
 import type { Text } from "../shared/text/en.ts";
@@ -54,9 +53,6 @@ const banner = h("div", { class: "banner", hidden: true });
 /** Lies over the controls during a match: the menu button of the host, and the pause. */
 const cover = h("div", { class: "cover" });
 document.body.append(app, cover, banner);
-
-/** The Android TV app that this server hands out. */
-const tvApp = query.has("room") ? Promise.resolve(null) : findApp();
 
 const link = new Link();
 const controls = new Controls(
@@ -253,8 +249,11 @@ function joinPage(problem?: Problem): void {
     focus: () => nameField.select(),
   }) as HTMLInputElement;
   // Only for somebody who came without a code. Whoever scanned one wants to play.
-  const appLink = h("a", { class: "app-link", href: `/app?lang=${phoneLang()}`, hidden: true }, text().app.link);
-  if (!code) void tvApp.then((found) => appLink.toggleAttribute("hidden", !found));
+  const appLink = h(
+    "a",
+    { class: "app-link", href: `/app?lang=${phoneLang()}`, hidden: Boolean(code) },
+    text().app.link,
+  );
   const form = h(
     "form",
     {

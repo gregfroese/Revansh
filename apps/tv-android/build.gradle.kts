@@ -28,8 +28,9 @@ android {
         }
     }
 
-    // Music for the start, if there is a file. The server hands the page the same one.
-    sourceSets.getByName("main").assets.directories.add("../../local/app/music")
+    // Music for the start, if there is a file. The server hands the page the same one. Never in the app on GitHub.
+    if (providers.gradleProperty("gamerr.music").orNull != "false")
+        sourceSets.getByName("main").assets.directories.add("../../local/app/music")
 
     // Plain Java. Kotlin would put its library into the app.
     enableKotlin = false

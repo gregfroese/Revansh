@@ -26,6 +26,9 @@ try {
     const { status } = await fetch(`http://${at}${path}`);
     if (status !== 200) throw new Error(`${path} answered ${status}`);
   }
+  // Without an app of its own, the server leads to the one on GitHub.
+  const app = await fetch(`http://${at}/app.apk`, { redirect: "manual" });
+  if (!app.headers.get("location")?.endsWith(".apk")) throw new Error(`/app.apk answered ${app.status}`);
   await greeted(`ws://${at}/ws`);
   console.log("Container `revansh` is built, starts, and serves the pages and the rooms.");
 } catch (error) {

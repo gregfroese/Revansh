@@ -15,14 +15,12 @@ const address = (of: string) => h("strong", { class: "type" }, of);
 
 /** Android without "Mobile" is a TV or a tablet. There the file is wanted right here. */
 const onTv = /Android(?!.*Mobile)/.test(navigator.userAgent);
-const download =
-  app &&
-  h(
-    "a",
-    { class: onTv ? "get first" : "get", href: "/app.apk" },
-    words.download,
-    h("small", {}, words.version(app.version)),
-  );
+const download = h(
+  "a",
+  { class: onTv ? "get first" : "get", href: "/app.apk" },
+  words.download,
+  app && h("small", {}, words.version(app.version)),
+);
 
 const steps = h(
   "section",
@@ -39,14 +37,10 @@ document.body.append(
     {},
     h("img", { src: wordmark, alt: "Revansh" }),
     h("h1", {}, words.title),
-    ...(app
-      ? [
-          h("p", {}, words.about),
-          ...(onTv ? [download, steps] : [steps, download]),
-          h("p", {}, words.others, address(site)),
-          h("p", {}, words.phones),
-        ]
-      : [h("p", {}, words.none, address(site))]),
+    h("p", {}, words.about),
+    ...(onTv ? [download, steps] : [steps, download]),
+    h("p", {}, words.others, address(site)),
+    h("p", {}, words.phones),
   ),
 );
 if (onTv) document.querySelector<HTMLElement>(".get")?.focus();

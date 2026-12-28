@@ -144,7 +144,6 @@ export const hr: Text = {
     again: "Za novu verziju ponovi isto.",
     others: "Drugi televizori, kao Samsung i LG, ne trebaju aplikaciju. Otvori ovu adresu u pregledniku TV-a:",
     phones: "Ni mobiteli ne trebaju aplikaciju. Oni skeniraju kod s TV-a.",
-    none: "Ovdje još nema aplikacije. Otvori ovu adresu u pregledniku TV-a:",
   },
   host: {
     link: "Želiš igrati na svom kućnom serveru?",
@@ -158,11 +157,10 @@ export const hr: Text = {
     ],
     setUp: "Postavljanje",
     docker: "Instaliraj Docker, besplatan program koji pokreće Revansh:",
-    start: "Preuzmi Revansh i pokreni ga.",
+    start: "Pokreni Revansh jednom naredbom.",
     open: "U pregledniku TV-a otvori adresu tog računala, na primjer:",
     app: "Aplikacija Revansh za Android TV sama pronalazi server.",
-    github: "Preuzimanje i upute na GitHubu",
-    soon: "Preuzimanje još nije javno. Poveznica će biti ovdje.",
+    github: "Upute na GitHubu",
   },
   others: {
     link: "Uđi u sobu drugog TV-a",

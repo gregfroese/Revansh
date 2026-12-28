@@ -4,8 +4,11 @@ These TVs have no browser, so this app shows the TV page of a Revansh server ful
 
 ## Use it
 
-1. Start Revansh on a computer: `pnpm build && pnpm start`.
-2. Open the app on a TV that uses the same network. It finds the server by itself, and remembers it.
+1. Start Revansh on a computer, see the [main README](../../README.md#play).
+2. On the TV, open the Play Store and install the free app Downloader by AFTVnews. In it, type the address of that computer with `:5173/app.apk` behind it, for example `192.168.1.20:5173/app.apk`. If the TV asks, allow Downloader to install apps.
+3. Open Revansh on the TV. It finds the server by itself, and remembers it.
+
+Without a server at home, the app from [the releases](https://github.com/crnc3vic/Revansh/releases/latest) opens a public one.
 
 The app picks a server in this order:
 
@@ -65,6 +68,11 @@ For each new version:
 1. Raise `versionCode` and `versionName` in `build.gradle.kts`. The page compares `versionCode` to tell people about a new version.
 2. Run `pnpm release-app`. It builds, tests and signs the app, puts it into `local/app`, and copies it to the other server if there is one. No restart is needed.
 3. Check that `/app.json` of the server answers the new version.
+
+A server without an app of its own leads people to the newest release on GitHub. To put a version there:
+
+1. Run `pnpm release-app --github`. It writes `local/tv-app/revansh-tv.apk`, signed with the same key and without files from `local/app`.
+2. Make a release with the tag `app-<versionName>` and this file. Keep the name of the file, and add it to every later release too: servers link to `revansh-tv.apk` in the newest one.
 
 Nobody has decided on a store yet.
 

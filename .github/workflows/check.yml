@@ -43,7 +43,12 @@ jobs:
   playtest:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    # The machines of GitHub are slow. With three games at once the pages stopped answering, so each plays one at a time.
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -53,22 +58,24 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Play one match of every game
+      - name: Play this share of the games
         run: |
           pnpm dev &
           timeout 60 sh -c 'until curl -sf http://localhost:5173/health; do sleep 1; done'
-          pnpm playtest:all --players 4 --matches 5
-          pnpm playtest --game micro-racers --players 4 --network bad --out playtest-output/bad-network
+          pnpm playtest:all --players 4 --matches 5 --share ${{ matrix.share }}/8
+      - name: Play one match on a bad network
+        if: ${{ matrix.share == 1 }}
+        run: pnpm playtest --game micro-racers --players 4 --network bad --out playtest-output/bad-network
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playtest
+          name: playtest-${{ matrix.share }}
           path: playtest-output
 
-  # Off until the variable PUBLISH_IMAGE is `true` in the settings of the repository.
+  # The image that people run at home. It does not wait for the browser matches, which take long on these machines.
   publish:
-    if: ${{ !github.event.repository.private && vars.PUBLISH_IMAGE == 'true' && github.ref == 'refs/heads/main' }}
-    needs: [check, image, playtest]
+    if: ${{ !github.event.repository.private && !github.event.repository.fork && github.ref == 'refs/heads/main' }}
+    needs: [check, image]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

@@ -1,16 +1,25 @@
 #!/usr/bin/env node
-// Plays one match of every game in a browser, three games at a time. Start `pnpm dev` first.
-// Usage: pnpm playtest:all [--only a,b] [any option of `pnpm playtest` except --game and --out]
+// Plays one match of every game in a browser. Start `pnpm dev` first.
+// Usage: pnpm playtest:all [--only a,b] [--share 2/8] [any option of `pnpm playtest` except --game and --out]
 import { spawn } from "node:child_process";
 import { readdirSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { resolve } from "node:path";
 
-const AT_ONCE = 3;
+/** A match is a TV and several phones, drawn without a graphics card. With too many at once the pages stop answering. */
+const AT_ONCE = Math.min(3, Math.max(1, Math.floor(availableParallelism() / 4)));
 const root = resolve(import.meta.dirname, "..");
 const args = process.argv.slice(2);
-const at = args.indexOf("--only");
-const only = at < 0 ? null : args.splice(at, 2)[1]?.split(",");
-const games = readdirSync(resolve(root, "games")).filter((id) => !id.startsWith("_") && (!only || only.includes(id)));
+const take = (name) => {
+  const at = args.indexOf(name);
+  return at < 0 ? undefined : args.splice(at, 2)[1];
+};
+const only = take("--only")?.split(",");
+/** `2/8` plays the second of eight shares, so that several machines can split the games. */
+const [share, shares] = (take("--share") ?? "1/1").split("/").map(Number);
+const games = readdirSync(resolve(root, "games"))
+  .filter((id) => !id.startsWith("_") && (!only || only.includes(id)))
+  .filter((_, i) => i % shares === share - 1);
 const queue = [...games];
 const failed = [];
 

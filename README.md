@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/images/logo.svg" alt="Revansh" width="420"></p>
 
 <p align="center"><b>Party games for the TV. Your phones are the controllers.</b><br>
-37 games, 2 to 8 players, free and open source. No app, no account, no ads.</p>
+38 games, 2 to 8 players, free and open source. No app, no account, no ads.</p>
 
 ![The lobby: a code to scan, and everybody who has joined](docs/images/lobby.jpg)
 
@@ -23,12 +23,13 @@ Open a page on the TV, scan the code, and play. _Revansh_ comes from the Croatia
 
 You need a computer with [Docker](https://docs.docker.com/get-started/get-docker/) on the same network as the TV and the phones.
 
-1. Download this repository (the green Code button, then Download ZIP, or `git clone`), open a terminal in its folder and run:
+1. Open a terminal and run:
 
    ```sh
-   docker build -t revansh .
-   docker run -d --name revansh --restart unless-stopped -p 5173:5173 revansh
+   docker run -d --name revansh --restart unless-stopped -p 5173:5173 ghcr.io/crnc3vic/revansh
    ```
+
+   If Docker cannot get the image, [build it yourself](docs/hosting.md#build-it-yourself).
 
 2. Find the address of the computer:
 
@@ -38,7 +39,7 @@ You need a computer with [Docker](https://docs.docker.com/get-started/get-docker
    | Windows | `ipconfig`, "IPv4 Address"  |
    | Linux   | `hostname -I`, first number |
 
-3. Open `http://<that address>:5173` in the browser of the TV, for example `http://192.168.1.20:5173`. Not `localhost`: phones cannot open that.
+3. Open `http://<that address>:5173` in the browser of the TV, for example `http://192.168.1.20:5173`. Not `localhost`: phones cannot open that. Android TV and Google TV have no browser and [use an app](#android-tv-and-google-tv).
 4. Scan the code on the TV with each phone. The first phone picks the game.
 
 If the TV finds nothing, allow port 5173 in the firewall of the computer. A guest Wi-Fi often keeps devices apart, so use the normal one.
@@ -47,7 +48,13 @@ If the TV finds nothing, allow port 5173 in the firewall of the computer. A gues
 
 TVs from Samsung and LG should work from model year 2023, because of their built-in browser version. This has not been tested on real TVs yet. Put the TV in game mode, which cuts its picture delay.
 
-Android TV and Google TV have no browser. [apps/tv-android](apps/tv-android/README.md) is a small app for them that finds the server by itself. Your server can [offer it for download](docs/hosting.md#offer-the-android-tv-app). It has run on one real device, an Nvidia Shield.
+### Android TV and Google TV
+
+1. On the TV, open the Play Store and install the free app Downloader by AFTVnews.
+2. In Downloader, type the address from step 2 with `:5173/app.apk` behind it, for example `192.168.1.20:5173/app.apk`.
+3. If the TV asks, allow Downloader to install apps. Then choose Install.
+
+The app finds your server by itself. You can also get the file from [the releases](https://github.com/crnc3vic/Revansh/releases/latest). It has run on one real device, an Nvidia Shield. [apps/tv-android](apps/tv-android/README.md) has its code.
 
 ## The games
 
