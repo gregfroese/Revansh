@@ -190,7 +190,8 @@ it.each(["bumper-arena", "last-guest", "micro-racers"])("plays the same match of
   // In a finished quiz question nothing moves, so look at every step on the way.
   const seen = new Map<number, string>();
   let compared = 0;
-  for (let i = 0; i < 240 && main.phase === "playing"; i++)
+  // Bots against people who never answer take up to five minutes in last-guest.
+  for (let i = 0; i < 600 && main.phase === "playing"; i++)
     pass(1, () => {
       if (main.match && main.match.steps % 60 === 0) seen.set(main.match.steps, hash(main));
       for (const { match } of others) {
